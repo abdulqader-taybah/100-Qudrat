@@ -44,7 +44,7 @@ body{background:#09090b;color:#eeeef2;font-family:Inter,Arial,sans-serif;color-s
 <p class=muted>Click a scan to zoom. For charts with several questions, solve the whole group before revealing. Grade yourself against the handwritten work, which may contain errors. Search uses the PDFs’ text layers and can miss formulas.</p></div>
 <div id=shelf hidden><b class=tag>10 originals · 244 pages</b><h1>Source library</h1><nav><select id=set></select><a id=pdf target=_blank>Open PDF ↗</a></nav>
 <div class=box><div class=line><button id=before>←</button><label>Page <input type=number min=1 id=page value=1> <span id=total></span></label><button id=after>→</button></div><figure id=paper><img id=source alt="Full worksheet page"></figure></div></div></main>
-<script src=data.js></script><script>
+<script src=autosave.js></script><script src=data.js></script><script>
 const $=id=>document.getElementById(id), solutions={
 0:'B · The right triangle has legs of 2, so its area is 2 × 2 ÷ 2 = 2. The second quantity, π, is larger.',
 1:'A · Equal nonzero reciprocals have equal denominators. Solve 7x + 1 = x + 13 to get x = 2.',
@@ -56,8 +56,11 @@ const $=id=>document.getElementById(id), solutions={
 233:'D · Add private vehicles and heavy trucks for each day. The totals are 150, 160, 200 and 120. Tuesday has the lowest total.',
 305:'A · A 40% profit adds 0.40 × 5,300 = 2,120 to the original price. The selling price is 7,420.',
 332:'B · Rearrange to x² + 2x − 8 = 0. Factor as (x + 4)(x − 2) = 0. Both −4 and 2 work, but only −4 appears among the choices.'}
-let state={},saved=true
+let state={},saved=true,ready=!personal(),sheetStatus=personal()?'Checking backup…':'Stored on device'
+const sheetStore=storeFor('sheets',t=>{sheetStatus=t==='Check sync'?'Tap to resolve sync':t;const el=document.getElementById('sheetStatus');if(el)el.textContent=sheetStatus})
+
 try{state=JSON.parse(localStorage.qudratV1||'{}')}catch{saved=false}
+if(personal())state=sheetStore.read().payload||state
 let list=cards,index=0,shown=false,pick='',current
 const plain=[158,162,174,233,305,332]
 for(const p of new Set(cards.map(c=>c.part)))$('part').add(new Option('Part '+p,p))
@@ -77,8 +80,8 @@ $('answers').replaceChildren()
 if(!shown){for(let a of 'ABCD')btn(a,()=>{pick=pick===a?'':a;draw()},a===pick?'sel':'')
 btn('Reveal answer',()=>{shown=true;draw()},'primary push')}
 else{btn('Hide',()=>{shown=false;draw()});btn('Retry',()=>grade('Retry'),'review push');btn('Got it',()=>grade('Got it'),'ok')}
-$('progress').textContent=Object.values(state).filter(v=>v==='Got it').length+' mastered  ·  '+Object.values(state).filter(v=>v==='Retry').length+' to retry  ·  '+(saved?'Progress stored in this browser':'Session only')}
-function grade(v){state[current.id]=v;try{localStorage.qudratV1=JSON.stringify(state)}catch{saved=false}
+$('progress').innerHTML=Object.values(state).filter(v=>v==='Got it').length+' mastered  ·  '+Object.values(state).filter(v=>v==='Retry').length+' to retry  ·  '+'<span id=sheetStatus></span>'; $('sheetStatus').textContent=saved?sheetStatus:'Session only'}
+function grade(v){if(!ready)return;state[current.id]=v;if(personal())sheetStore.save(state);else try{localStorage.qudratV1=JSON.stringify(state)}catch{saved=false}
 let old=index;if($('mode').value){filter();go(Math.min(old,Math.max(0,list.length-1)))}else go((index+1)%list.length)}
 $('mode').onchange=$('part').onchange=$('query').oninput=filter
 $('random').onclick=()=>{for(let i=list.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}go(0)}
@@ -91,4 +94,9 @@ $('set').onchange=()=>page($('set').value,1);$('page').onchange=$('library').onc
 for(let [id,d] of [['before',-1],['after',1]])$(id).onclick=()=>page($('set').value,+$('page').value+d)
 for(let id of ['frame','paper'])$(id).onclick=()=>$(id).classList.toggle('big')
 go(0)
+if(personal())sheetStore.refresh(value=>{state=value;draw()}).then(()=>{ready=true;if(!sheetStore.read().payload&&Object.keys(state).length)sheetStore.save(state)})
+addEventListener('storage',e=>{if(e.key===archiveKey)location.reload()})
+$('progress').onclick=async()=>{if(!sheetStore.isBlocked())return
+ if(confirm('Combine your local marks with the latest cloud copy? Local marks will win for questions you changed.')){
+ const mine=state;await sheetStore.choose(true,v=>{state={...v,...mine}});sheetStore.save(state);draw()}}
 </script></html>

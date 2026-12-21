@@ -1,35 +1,60 @@
 'use strict'
 const $=id=>document.getElementById(id),app=$('app'),modal=$('modal'),esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),ic=(n,w=18)=>'<svg'+icons[n].replace('width="24"','width="'+w+'"').replace('height="24"','height="'+w+'"'),b=t=>'<b>'+t+'</b>',sm=t=>'<small>'+t+'</small>',h=t=>'<h2>'+t+'</h2>',title=t=>'<h1>'+t+'</h1>',attr=a=>a?' data-a="'+esc(a)+'" tabindex="0"':'',div=(c,t,a)=>'<div class="'+c+'"'+attr(a)+'>'+t+'</div>',row=(...ts)=>div('r',ts.join('')),line=(a,c)=>div('r between',a+c),flex=(...ts)=>div('flex',ts.join('')),stack=(...ts)=>div('stack',ts.join('')),box=(t,c='',a)=>'<section class="'+c+'"'+attr(a)+'>'+t+'</section>',btn=(t,a,c='')=>'<button class="'+c+'"'+attr(a)+'>'+t+'</button>',cta=(t,a)=>btn(t,a,'white'),para=t=>div('text',t),meter=n=>div('meter','<div style="width:'+Math.max(0,Math.min(100,n||0))+'%"></div>'),select=(id,list,v)=>'<select id="'+id+'">'+list.map(k=>'<option '+(v===k?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select>',label=(n,x)=>'<label>'+n+x+'</label>',num=(id,v,max)=>'<input id="'+id+'" type=number min=1 max='+max+' value="'+v+'">',letters='ABCD',day=86400000,today=()=>new Date(Date.now()+10800000).toISOString().slice(0,10),date=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Riyadh'}),pct=n=>n==null?'—':n+'%',avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):null,clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
-const db=window.supabase?.createClient(service,publish),defaults=()=>({events:[],exams:[],notes:{},flags:{},theme:'Silver',minutes:30,goal:100,chat:[],decks:{},collections:{},issues:{}}),themes={Silver:'#eeeef1','Arctic blue':'#a6d6ff',Burgundy:'#d999a9',Violet:'#c2afff'}
-let user=null,rev=0,dbKey='q100guest',sync='Guest · on device',dirty=false,saving=false,syncTimer,conflict=false
-function read(){try{return {...defaults(),...JSON.parse(localStorage.getItem(dbKey)||'{}')}}catch{return defaults()}}
-let st=read(),page='Home',fold=false,phone=innerWidth<=900,focus=false,lastResult,scope='All skills',lesson='',feedback='',chartDays=30,localFail=false
-function save(){try{localStorage.setItem(dbKey,JSON.stringify(st));if(user)localStorage.setItem(dbKey+'dirty','1')}catch{localFail=true}
- if(user){dirty=true;clearTimeout(syncTimer);syncTimer=setTimeout(push,700)}}
-async function push(){
- if(!user||saving||!dirty||conflict)return
- saving=true;dirty=false
- const uid=user.id,record={user_id:uid,payload:structuredClone(st),revision:rev+1}
- try{const {data,error}=await (rev?db.from('study').update(record).eq('user_id',uid).eq('revision',rev):db.from('study').insert(record)).select('revision')
- if(user?.id!==uid)return
- if(error||!data?.length){dirty=true;conflict=!error||error.code==='23505';sync=conflict?'Resolve sync in Settings':'Sync pending';return}
- rev=data[0].revision;localStorage.setItem(dbKey+'rev',rev);sync='Synced'
- if(!dirty)localStorage.removeItem(dbKey+'dirty')
- }catch{dirty=true;sync='Sync pending'}finally{saving=false;if(dirty&&!conflict)setTimeout(push,8000)}
+const defaults=()=>({events:[],exams:[],notes:{},flags:{},theme:'Silver',minutes:30,goal:100,chat:[],decks:{},collections:{},issues:{}}),themes={Silver:'#eeeef1','Arctic blue':'#a6d6ff',Burgundy:'#d999a9',Violet:'#c2afff'}
+let user=personal()?{id:'owner'}:null,sync=user?'Checking…':'On this device',localFail=false
+function notice(t){sync=t;document.querySelectorAll('.saveText').forEach(n=>n.textContent=t)}
+const store=storeFor('study',notice)
+function guest(){try{return {...defaults(),...JSON.parse(localRead('q100guest')||'{}')}}catch{return defaults()}}
+let st=user?{...defaults(),...store.read().payload}:guest(),page='Home',fold=false,phone=innerWidth<=900,focus=false,lastResult,scope='All skills',lesson='',feedback='',chartDays=30
+function save(){
+ if(!!user!==personal()){notice('Reload this tab');return}
+ if(user)return store.save(st)
+ localFail=!localWrite('q100guest',JSON.stringify(st))
+ notice(localFail?'Storage full':'Saved on device')
 }
-async function pull(){
- if(!user||saving)return
- const uid=user.id
- const {data,error}=await db.from('study').select('*').eq('user_id',uid).maybeSingle()
- if(user?.id!==uid)return
- if(error){sync='Offline · saved locally';return}
- if(dirty){if((data?.revision||0)!==rev){conflict=true;sync='Resolve sync in Settings'}else await push();return}
- if(data){st={...defaults(),...data.payload};rev=data.revision;localStorage.setItem(dbKey,JSON.stringify(st));localStorage.setItem(dbKey+'rev',rev)}
- sync='Synced'
+const saveLabel=()=>'<small class="saveText">'+esc(sync)+'</small>'
+function loadState(value){st={...defaults(),...value};if(st.run&&!st.run.exam)st.run.at=null;lastResult=null}
+async function pull(remote){
+ await store.refresh(loadState,remote)
+ if(st.run?.exam)go('Session')
 }
-async function account(u){
- user=u;dbKey='q100'+(u?.id||'guest');st=read();rev=Number(localStorage.getItem(dbKey+'rev'))||0;dirty=!!localStorage.getItem(dbKey+'dirty');conflict=false;sync=u?'Connecting…':'Guest · on device'
- if(u)await pull();go(st.run?.exam?'Session':'Home')
+function meaningful(g){return g.events.length||g.run||Object.keys(g.notes).length||Object.keys(g.flags).length||g.date||g.chat.length||Object.keys(g.decks).length}
+function progress(){
+ if(!user||sync==='Code required'){
+ pop('My progress',para('Enter your private code once on each device to back up your work and pick up where you left off.')+label('Personal code','<input id="ownerCode" type="password" autocomplete="current-password" placeholder="Paste your code" autocapitalize="off" spellcheck="false">')+cta('Connect and save','connect')+sm('<span id="authmsg"></span>')+sm('Guest work stays in this browser. If a cloud profile exists, you can merge your attempts.')+btn('Export local copy','export'))
+ }else pop('My progress',saveLabel()+sm(st.events.length+' attempts · '+st.exams.length+' exams')+flex(cta('Sync now','sync'),btn('Export copy','export'))+(store.isBlocked()?stack(para('Another device saved a different version. Export this copy first. You can combine attempts or use the cloud version.'),btn('Combine attempts','combine'),btn('Use cloud version','cloud')):'')+(meaningful(guest())?btn('Merge guest attempts','merge'):'')+btn('Disconnect this device','logout'))
+}
+function combine(base,other){
+ let m=structuredClone(base),indices=[],lookup=new Map(m.events.map((e,i)=>[e.when+'-'+e.id,i]))
+ for(const e of other.events){let k=e.when+'-'+e.id;if(!lookup.has(k)){lookup.set(k,m.events.length);m.events.push(e)}indices.push(lookup.get(k))}
+ function adjust(r){if(!r)return;let t=structuredClone(r);for(const a of t.answers)if(a.event!=null)a.event=indices[a.event];return t}
+ for(const r of other.exams)if(!m.exams.some(x=>x.when===r.when))m.exams.push(adjust(r))
+ if(!m.run&&other.run)m.run=adjust(other.run)
+ m.flags={...other.flags,...m.flags};m.notes={...other.notes,...m.notes};m.decks={...other.decks,...m.decks}
+ return m
+}
+async function connect(){
+ const input=$('ownerCode'),el=$('authmsg');if(!input||input.disabled)return
+ input.disabled=true;el.textContent='Checking code…'
+ try{
+ const out=await requestSave('study','login',{code:input.value.trim()})
+ input.value=''
+ const source=guest(),local=store.read()
+ if(!localWrite(archiveKey,'yes'))throw Error('Enable browser storage to continue.')
+ user={id:'owner'}
+ loadState(local.payload||out.payload||source)
+ await pull(out)
+ if(!out.payload&&!local.payload){save();await store.push()}
+ const sheetStore=storeFor('sheets',()=>{})
+ const oldSheets=JSON.parse(localRead('qudratV1')||'{}')
+ if(Object.keys(oldSheets).length&&!sheetStore.read().payload){
+  try{let latest=await requestSave('sheets');await sheetStore.refresh(()=>{},latest);sheetStore.save({...oldSheets,...latest.payload});await sheetStore.push()}catch{}
+ }
+ go(st.run?.exam?'Session':'Home')
+ if(out.payload&&meaningful(source)&&!localRead('guestMerged')&&!store.isBlocked()&&!st.run?.exam)pop('Keep your guest work?',para('Your cloud profile is open. Add attempts, bookmarks, and notes from this browser? Your guest copy will remain here.'),)
+ if($('modal').open&&$('modal').textContent.includes('Keep your guest'))$('modal').querySelector('.stack').insertAdjacentHTML('beforeend',cta('Merge guest attempts','merge'))
+ }catch(e){if(user){go('Home');progress()}else el.textContent=e.status===401?'That code didn’t match. Try pasting it again.':'Could not connect. Your local progress is unchanged.'}
+ finally{input.disabled=false}
 }
 function pop(t,content){modal.innerHTML=line(h(t),btn(ic('x'),'close','quiet'))+stack(content);if(!modal.open)modal.showModal()}
 const nav=[['house','Home'],['book-open','Learn'],['target','Practice'],['clipboard-list','Exams'],['history','Review'],['chart-no-axes-combined','Analytics'],['bookmark','Saved'],['sparkles','AI tutor'],['settings-2','Settings']]
@@ -39,8 +64,8 @@ function go(t){modal.close();modal.replaceChildren();if(page==='Session'&&t!=='S
 function render(){
  document.body.style.setProperty('--accent',themes[st.theme]||themes.Silver)
  const exam=st.run?.exam,locked=exam&&page==='Session'
- const sidebar='<aside class="'+(fold?'fold':'')+'">'+brand()+links()+div('sp','')+div('r profile',div('avatar',ic('settings-2',16))+div('',b(user?'Account':'Guest')+sm(sync))+ic('chevrons-up-down',15),'go:Settings')+'</aside>'
- const header='<header>'+line(phone?brand():row(btn(ic('panel-left'),'fold','quiet'),'<i></i>',page),flex(page==='Session'?btn(ic('expand',16)+(focus?' Exit':' Focus'),'focus','quiet'):btn(ic('sparkles',16)+' AI tutor','go:AI tutor','chip'),phone?btn(ic('menu'),'menu','quiet'):''))+'</header>'
+ const sidebar='<aside class="'+(fold?'fold':'')+'">'+brand()+links()+div('sp','')+div('r profile',div('avatar',ic('settings-2',16))+div('',b('My progress')+saveLabel())+ic('chevrons-up-down',15),'progress')+'</aside>'
+ const header='<header>'+line(phone?brand():row(btn(ic('panel-left'),'fold','quiet'),'<i></i>',page),flex(page==='Session'?'':btn(user?saveLabel():'My progress','progress',user?'savedBadge':'white'),page==='Session'?btn(ic('expand',16)+(focus?' Exit':' Focus'),'focus','quiet'):phone?'':btn(ic('sparkles',16)+' AI tutor','go:AI tutor','chip'),phone?btn(ic('menu'),'menu','quiet'):''))+'</header>'
  const foot='<footer>'+row(...nav.slice(0,5).map(([i,t])=>'<center class="'+(page===t?'sel':'')+'"'+attr('go:'+t)+'>'+ic(i,19)+t+'</center>'))+'</footer>'
  const content=({Home:home,Practice:practice,Session:session,Exams:exams,Results:results,Analytics:analytics,Learn:learn,Lesson:lessonView,Review:review,Saved:review,Settings:settings,'AI tutor':tutor,Explorer:explore,Flashcards:flash})[page]()
  app.className=phone?'phone':'mac';app.innerHTML=(phone||focus||locked?'':sidebar)+'<main>'+(locked?'<header>'+line(b('Exam in progress'),btn('Question grid','grid'))+'</header>':header)+'<article>'+(localFail?sm('Storage is full. Export your progress before closing.'):'')+content+'</article>'+(phone&&!focus&&!locked?foot:'')+'</main>'
@@ -166,7 +191,7 @@ function session(){
  const confidence=line(b('Confidence'),row(...['Guessing','Unsure','Confident'].map(t=>btn(t,'conf:'+t,t===a.conf?'chosen':''))))
  const content=box(div('split',div('',promptView(q))+div('answers',options))+(graded||r.exam?'':confidence),'qbox')
  const actions=line(flex(!r.exam&&!r.challenge?btn(ic('lightbulb',16)+' Hint','hint','quiet')+btn(ic('sparkles',16)+' Ask AI','ask','quiet'):'',!graded?btn(ic('scissors',16)+' Eliminate','cross',a.elim?'chosen':'quiet'):''),flex(r.pos?btn('Back','back'):'',graded||r.delayed?cta(end?'Submit set':'Next →','next'):'<button class="white" data-a="submit" '+(a.pick==null?'disabled':'')+'>Submit →</button>'))
- return div('quiz',top+progress+content+actions+(a.elim?para('Select an option to cross it out or restore it. Tap Eliminate again to exit.'):'')+(a.hint&&!graded?box(para(q.hint)):'')+(graded?feedbackView(q,st.events[a.event]):'')+(r.exam?'':sm('A–D to choose · Enter to submit or continue · Progress saves automatically')))
+ return div('quiz',top+progress+content+actions+(a.elim?para('Select an option to cross it out or restore it. Tap Eliminate again to exit.'):'')+(a.hint&&!graded?box(para(q.hint)):'')+(graded?feedbackView(q,st.events[a.event]):'')+(r.exam?'':saveLabel()))
 }
 function results(){
  let r=lastResult||st.last,ev=r.answers.map(a=>st.events[a.event]),right=ev.filter(e=>e.ok).length
@@ -211,10 +236,10 @@ function review(){
  return box(stack(sm(q.s),b(esc(q.t)),flex(btn('Solve again','one:'+id),e?btn('Explanation','view:'+st.events.indexOf(e)):'',btn(st.flags[id]?'Unsave':'Save','save:'+id))))}).join(''):para(saved?'Tap the bookmark on a question to save it.':'You have no pending mistakes.'))+(!saved?h('Recent attempts')+st.events.slice(-20).reverse().map((e,i)=>box(line(b(bank[e.id].s),btn(e.ok?'Correct':'Missed','view:'+(st.events.length-i-1))))).join(''):'')
 }
 function settings(){
- return title('Settings')+box(stack(h('Account'),sm(user?esc(user.email)+' · '+sync:sync),user?flex(btn('Sync now','sync'),btn('Sign out','logout'),btn('Import guest progress','import')):flex(cta('Sign in','login'),btn('Create account','register')),conflict?flex(btn('Use cloud version','cloud'),btn('Keep this device','local')):'',sm('Guest progress stays in this browser. Account data syncs when online.')))+box(stack(h('Study plan'),flex(label('Exam date','<input id=date type=date value="'+esc(st.date)+'">'),label('Daily minutes',num('mins',st.minutes,360)),label('Target score',num('goal',st.goal,100))),label('Accent',select('theme',Object.keys(themes),st.theme)),cta('Apply settings','apply'),btn('Export progress','export')))+box(stack(h('About the question bank'),para('Independent English GAT practice. Difficulty labels are estimates. Digital math drills vary numerical inputs. Worksheet answers are supplied by the tutor and are self-graded. Your practice accuracy is not a predicted official score.'),btn('All tutor files','worksheets')))
+ return title('Settings')+box(stack(h('My progress'),saveLabel(),btn(user?'Manage backup':'Connect with my code','progress')))+box(stack(h('Study plan'),flex(label('Exam date','<input id=date type=date value="'+esc(st.date)+'">'),label('Daily minutes',num('mins',st.minutes,360)),label('Target score',num('goal',st.goal,100))),label('Accent',select('theme',Object.keys(themes),st.theme)),cta('Apply settings','apply'),btn('Export progress','export')))+box(stack(h('About the question bank'),para('Independent English GAT practice. Difficulty labels are estimates. Digital math drills vary numerical inputs. Worksheet answers are supplied by the tutor and are self-graded. Your practice accuracy is not a predicted official score.'),btn('All tutor files','worksheets')))
 }
 function tutor(){return title('AI tutor')+chatBox()}
-function chatBox(){return !user?box(stack(para('Sign in to use the tutor. Lessons, hints and worked examples are available as a guest.'),cta('Sign in','login'),btn('Create account','register'))):box(stack(sm('Questions and recent chat context are sent to OpenAI. Check important answers. Up to 300 requests per account, 600 shared per month.'),...st.chat.slice(-8).map(m=>stack(b(m.from),para(esc(m.text)))),flex(...['Hint only','Explain simply','Show a shortcut','Similar example','Analyze my performance'].map(v=>btn(v,'prompt:'+v))),'<textarea id=msg maxlength=900 placeholder="Ask about a concept or solution"></textarea>',line(btn('Clear chat','clear'),cta('Ask tutor','send')),sm('<span id=status></span>')))}
+function chatBox(){return !user?box(stack(para('Connect your personal code to use the tutor. Lessons, hints and worked examples are available as a guest.'),cta('My progress','progress'))):box(stack(sm('Questions and recent chat context are sent to OpenAI. Check important answers. Up to 300 requests per month.'),...st.chat.slice(-8).map(m=>stack(b(m.from),para(esc(m.text)))),flex(...['Hint only','Explain simply','Show a shortcut','Similar example','Analyze my performance'].map(v=>btn(v,'prompt:'+v))),'<textarea id=msg maxlength=900 placeholder="Ask about a concept or solution"></textarea>',line(btn('Clear chat','clear'),cta('Ask tutor','send')),sm('<span id=status></span>')))}
 async function send(){
  let text=$('msg').value.trim();if(!text||!user||st.run?.exam)return
  const uid=user.id,ctx=page==='Session'?bank[st.run.ids[st.run.pos]]:null
@@ -223,25 +248,13 @@ async function send(){
  const body=[st.chat.slice(-2).map(m=>m.text.slice(0,320)).join('\n'),context,summary,text].join('\n')
  const el=$('status');if(el.dataset.busy)return;el.dataset.busy='1';el.textContent='Thinking…'
  try{
- const token=(await db.auth.getSession()).data.session?.access_token
- const res=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({text:body})})
+ 
+ const res=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json','X-Qudrat':'1'},body:JSON.stringify({text:body})})
  const out=await res.json();if(!res.ok)throw Error(out.error)
  if(user?.id!==uid)return
  st.chat=[...st.chat,{from:'You',text},{from:'Tutor',text:out.reply}].slice(-40);save()
  if(page==='Session'&&modal.open)pop('AI tutor',chatBox());if(page==='AI tutor'){render();window.scrollTo(0,document.body.scrollHeight)}
  }catch(e){el.textContent=e.message}finally{delete el.dataset.busy}
-}
-function authForm(signup){
- pop(signup?'Create account':'Sign in',label('Email','<input type=email id=email autocomplete=email>')+label('Password','<input id=pw type=password autocomplete="'+(signup?'new-password':'current-password')+'">')+cta(signup?'Create account':'Sign in',signup?'signup':'signin')+sm('<span id=authmsg></span>')+btn(signup?'Already registered? Sign in':'Create an account',signup?'login':'register'))
-}
-async function login(signup){
- let el=$('authmsg');el.textContent='Connecting…'
- try{
- const {data,error}=await db.auth[signup?'signUp':'signInWithPassword']({email:$('email').value.trim(),password:$('pw').value})
- if(error)throw error
- if(!data.session){el.textContent='Verify the link in your email, then return here and sign in.';return}
- await account(data.user)
- }catch(e){el.textContent=e.message}
 }
 function move(pos){const r=st.run;if(pos<r.begin||pos>=r.end)return;timeSpent();r.pos=pos;save();modal.close();render();scrollTo(0,0)}
 function grid(){
@@ -294,14 +307,20 @@ async function act(action){
  case 'days':chartDays=chartDays===30?7:chartDays===7?90:30;break
  case 'apply':st.theme=$('theme').value;st.date=$('date').value;st.minutes=Math.min(360,Math.max(1,Math.round(+$('mins').value)));st.goal=Math.min(100,Math.max(1,Math.round(+$('goal').value)));save();return go('Home')
  case 'export':{const link=document.createElement('a');link.download='Qudrat-'+today()+'.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(st)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return}
- case 'sync':await pull();if(st.run?.exam)return go('Session');break
- case 'cloud':if(!confirm('Replace this device’s local progress with your cloud copy?'))return;dirty=conflict=false;localStorage.removeItem(dbKey+'dirty');await pull();return go('Home')
- case 'local':if(!confirm('Replace your cloud record with this device’s data?'))return;{const {data,error}=await db.from('study').select('revision').eq('user_id',user.id).maybeSingle();if(error)return pop('Sync failed',esc(error.message));rev=data?.revision||0;conflict=false;dirty=true;await push()}break
- case 'login':return authForm(false)
- case 'register':return authForm(true)
- case 'signin':case 'signup':return login(op==='signup')
- case 'import':{const g=localStorage.q100guest;if(!g)return pop('Guest mode','No guest progress on this device.');if(confirm('Replace your account’s progress with this device’s guest record?')){st=JSON.parse(g);save();return go('Home')}return}
- case 'logout':await push();if(dirty&&!confirm('Unsynced progress will remain on this device. Sign out?'))return;await db.auth.signOut({scope:'local'});lastResult=null;return account(null)
+
+ case 'progress':return progress()
+ case 'connect':return connect()
+ case 'sync':await pull();if(!st.run?.exam){render();progress()}return
+ case 'merge':st=combine(st,guest());localWrite('guestMerged','1');save();await store.push();return go(st.run?.exam?'Session':'Home')
+ case 'combine':case 'cloud':{
+ if(!confirm('Use the cloud profile'+(op==='combine'?' with this device’s attempts added':'')+'? The current local copy will be archived.'))return
+ try{const current=st;await store.choose(true,loadState);if(op==='combine'){st=combine(st,current);save();await store.push()}return go(st.run?.exam?'Session':'Home')}catch{return pop('Sync failed','Your local copy was kept. Please try again.')}}
+ case 'logout':{
+ await store.push()
+ if(store.read().dirty||store.isBlocked())return pop('Sync pending','Please save your changes before disconnecting.')
+ try{await requestSave('study','logout')}catch{return pop('Offline','Reconnect to sign out safely.')}
+ for(const k of [archiveKey,store.key,store.key+'backup',archiveKey+'sheets',archiveKey+'sheetsbackup'])localStorage.removeItem(k)
+ location.reload();return}
  case 'send':return send()
  case 'prompt':$('msg').value=v;return $('msg').focus()
  case 'clear':st.chat=[];save();if(modal.open)return pop('AI tutor',chatBox());break
@@ -320,12 +339,12 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('input',e=>{if(e.target.matches('#find,#which'))search()})
 addEventListener('resize',()=>{if(phone!==(innerWidth<=900)){phone=!phone;render()}})
-addEventListener('pagehide',()=>{if(st.run){timeSpent();save()}if(user)push()})
-addEventListener('online',()=>{if(user)pull()})
-addEventListener('focus',async()=>{if(user&&page==='Home'&&!modal.open&&!st.run){await pull();if(st.run?.exam)go('Session');else render()}})
+
+addEventListener('pagehide',()=>{if(page==='Session'&&st.run){timeSpent();save()}if(user)store.push()})
+addEventListener('focus',async()=>{if(user&&page==='Home'&&!modal.open&&!st.run){await pull();render()}})
+addEventListener('storage',e=>{if(e.key===archiveKey)location.reload();else if(e.key===store.key&&user){if(page==='Home'&&!modal.open){loadState(store.read().payload);render()}else notice('Reload this tab')}})
 async function boot(){
- const u=db&&(await db.auth.getSession()).data.session?.user
- if(u)await account(u)
+ if(user)await pull()
  if(st.run?.exam)go('Session');else{if(st.run)st.run.at=null;render()}
 }
 boot()
