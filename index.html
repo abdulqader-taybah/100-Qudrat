@@ -1,0 +1,92 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.png" type="image/png"><link rel="apple-touch-icon" href="/icon.png"><meta name="theme-color" content="#050505"><title>100% Qudrat · Practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202c2a;background:#f6f5f0;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}header,nav,.line,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{background:#142e2a;color:white;padding:18px 5%;justify-content:space-between}strong{font:24px Georgia}i{color:#bce6a1}button,input,select,a{border:1px solid #dadcd4;background:white;color:inherit;border-radius:10px;padding:11px 14px;font:inherit;max-width:100%;text-decoration:none}button,select{cursor:pointer}button:hover,a:hover{border-color:#64877c}button:disabled{opacity:.4;cursor:auto}header button{background:transparent;border-color:#ffffff38;color:white}header .on{color:#152b28;background:#d3ecba}main{max-width:1050px;margin:34px auto;padding:0 18px}h1{font:clamp(28px,4vw,40px) Georgia;letter-spacing:-1px;margin:12px 0}small,.muted{color:#63726c;font-size:13px;line-height:1.6}nav{margin:18px 0}input{flex:1;min-width:130px}.line{justify-content:space-between}.box{background:white;border:1px solid #e0e0d9;border-radius:20px;padding:20px;box-shadow:0 6px 25px #192c2306}figure{margin:12px auto;text-align:center;overflow:auto}img{width:100%;max-width:790px;vertical-align:middle;cursor:zoom-in}figure.big img{width:1230px;max-width:none;cursor:zoom-out}.actions{border-top:1px solid #eee;padding-top:14px}.actions button{min-width:46px;font-weight:600}.primary,.sel{background:#174c40;color:white;border-color:#174c40}.review{background:#fbe8d5;color:#843e19}.ok{background:#d9edc4;color:#20492f}.push{margin-left:auto}.note{background:#edf3e8;padding:16px;border-radius:10px;line-height:1.6;margin:12px 0}footer{margin:15px 0 30px}#page{width:74px;flex:none}#set{max-width:100%}[hidden]{display:none!important}#source{max-width:900px}b.tag{font:600 11px Arial;letter-spacing:1.6px;color:#377266;text-transform:uppercase} @media(max-width:600px){main{margin:18px auto;padding:0 10px}.box{padding:12px}button,input,select,a{padding:10px;font-size:14px}header{padding:13px}strong{font-size:21px}nav>*{flex:auto}.actions{gap:6px}.push{margin-left:0}figure{margin:12px -8px}}
+
+body{background:#f6f5f1;color:#161714;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+header{background:#030303;padding:11px max(4%,calc((100% - 1000px)/2))}
+header strong{display:flex;gap:7px;align-items:center;font:700 23px Arial;letter-spacing:-1px}
+header img{width:54px;cursor:default}
+header .on,.primary{background:#bdff21;color:#101106;border-color:#bdff21}
+header button{font-size:14px;padding:10px 16px;border-radius:25px}
+main{max-width:1036px;margin-top:26px}
+b.tag{color:#62655d;letter-spacing:1.7px}
+h1{font:700 clamp(31px,4vw,44px)/1.1 Arial;letter-spacing:-1.9px;margin:7px 0}
+nav{margin:13px 0 20px}
+button,input,select{border-color:#dcdcd6}
+button:hover{border-color:#171814}
+button:focus-visible{outline:3px solid #9bba33}
+.sel,#random{background:#131512;color:white}
+#label{font-size:14px;letter-spacing:.15px}
+#frame{border-block:1px solid #ecece7;margin:16px 0}
+#photo{max-width:730px}
+#frame.big img{max-width:none}
+#answers{border:0;padding:0;gap:10px}
+#answers button{border-radius:12px;padding:14px 22px}
+#answers button:hover{box-shadow:inset 0 0 0 1px #161714}
+#progress{font-size:12px}
+footer{border-top:1px solid #eee;padding-top:14px;margin-bottom:12px}
+footer button{font-size:14px}
+@media(max-width:600px){header{padding:8px 12px}header strong{font-size:18px;gap:3px}header img{width:42px}header button{font-size:12px;padding:9px 11px}header .line{gap:5px}main{margin-top:18px}#answers button{flex:1;padding:12px}#answers button.primary{flex-basis:100%}#frame{margin:10px -10px}footer button{padding:9px;font-size:13px}footer.line{gap:5px}#query{width:60%}#label{font-size:13px}#count{font-size:12px}nav{gap:7px}}
+</style>
+<header><strong><img src="icon.png" alt="100"> Qudrat</strong><div class=line><button id=practice class=on>Practice</button><button id=library>All PDFs</button></div></header>
+<main><div id=drills><b class=tag>English   /   Quantitative</b><div class="line"><h1>Question bank</h1><small>333 cards &nbsp; / &nbsp; 5 sets</small></div>
+<nav><select id=part><option value="">All parts</option></select><select id=mode><option value="">All cards</option><option>Unseen</option><option>Retry</option><option>Got it</option></select><input type=search id=query placeholder="Search words or #number"><button id=random>Shuffle</button></nav>
+<div id=empty class=box hidden>No matching cards. Try a different filter.</div>
+<div id=card class=box>
+<div class=line><b id=label></b><small id=count></small></div>
+<figure id=frame><img id=photo alt="Question from the worksheet"></figure>
+<div id=explain hidden class=note></div>
+<div class=actions id=answers></div>
+<footer class=line><button id=prev>← Back</button><button id=original>Full page</button><button id=alt>Worksheet</button><button id=next>Next →</button></footer>
+<small id=progress></small></div>
+<p class=muted>Click a scan to zoom. For charts with several questions, solve the whole group before revealing. Grade yourself against the handwritten work, which may contain errors. Search uses the PDFs’ text layers and can miss formulas.</p></div>
+<div id=shelf hidden><b class=tag>10 originals · 244 pages</b><h1>Source library</h1><nav><select id=set></select><a id=pdf target=_blank>Open PDF ↗</a></nav>
+<div class=box><div class=line><button id=before>←</button><label>Page <input type=number min=1 id=page value=1> <span id=total></span></label><button id=after>→</button></div><figure id=paper><img id=source alt="Full worksheet page"></figure></div></div></main>
+<script src=data.js></script><script>
+const $=id=>document.getElementById(id), solutions={
+0:'B · The right triangle has legs of 2, so its area is 2 × 2 ÷ 2 = 2. The second quantity, π, is larger.',
+1:'A · Equal nonzero reciprocals have equal denominators. Solve 7x + 1 = x + 13 to get x = 2.',
+2:'B · The angles in a quadrilateral total 360°. Subtract 130° and 20°, then divide the remaining 210° by 5 to get 42°.',
+3:'A · Twenty notebooks cost as much as forty pens. So 60 pens cost 60 riyals and a notebook costs 2.',
+158:'C · Trucks and 4×4s account for 13% + 17% = 30%. Multiply 1,000,000 by 0.30 to get 300,000.',
+162:'B · The regular printer makes 720 ÷ 120 = 6 batches. The laser printer makes 6 × 420 = 2,520 sheets in the same time.',
+174:'D · Set t = 4x. Since √(1/t) = t, t is positive and t³ = 1. Thus t = 1 and x = 1/4.',
+233:'D · Add private vehicles and heavy trucks for each day. The totals are 150, 160, 200 and 120. Tuesday has the lowest total.',
+305:'A · A 40% profit adds 0.40 × 5,300 = 2,120 to the original price. The selling price is 7,420.',
+332:'B · Rearrange to x² + 2x − 8 = 0. Factor as (x + 4)(x − 2) = 0. Both −4 and 2 work, but only −4 appears among the choices.'}
+let state={},saved=true
+try{state=JSON.parse(localStorage.qudratV1||'{}')}catch{saved=false}
+let list=cards,index=0,shown=false,pick='',current
+const plain=[158,162,174,233,305,332]
+for(const p of new Set(cards.map(c=>c.part)))$('part').add(new Option('Part '+p,p))
+files.forEach(([name],i)=>$('set').add(new Option(name,i)))
+function filter(){let q=$('query').value.trim().toLowerCase(),m=$('mode').value,p=$('part').value
+list=cards.filter(c=>(!p||c.part===p)&&(!m||(state[c.id]||'Unseen')===m)&&(q.startsWith('#')?c.n===Number(q.slice(1)):c.t.toLowerCase().replace(/\s+/g,' ').includes(q)));go(0)}
+function go(n){index=n;shown=false;pick='';$('frame').className='';draw()}
+function btn(t,fn,cl=''){let b=document.createElement('button');b.textContent=t;b.className=cl;b.onclick=fn;$('answers').append(b)}
+function draw(){current=list[index];$('empty').hidden=!!current;$('card').hidden=!current;if(!current)return
+let c=current,k=c.id,marked=shown&&!plain.includes(k)
+$('photo').src='cards/'+k+'-'+Number(marked)+'.jpg'
+$('label').textContent='Part '+c.part+'  /  #'+c.n+'  ·  p. '+c.p
+$('count').textContent=(index+1)+' of '+list.length+'   ·   '+(state[k]||'Unseen')
+$('alt').hidden=!c.alt;$('prev').disabled=!index;$('next').disabled=index===list.length-1
+$('explain').hidden=!shown;$('explain').textContent=(pick?'Your choice was '+pick+'.  ':'')+(solutions[k]||'Compare your work with the marked scan above. If a mark is unclear, check the full page or save it for retry.')
+$('answers').replaceChildren()
+if(!shown){for(let a of 'ABCD')btn(a,()=>{pick=pick===a?'':a;draw()},a===pick?'sel':'')
+btn('Reveal answer',()=>{shown=true;draw()},'primary push')}
+else{btn('Hide',()=>{shown=false;draw()});btn('Retry',()=>grade('Retry'),'review push');btn('Got it',()=>grade('Got it'),'ok')}
+$('progress').textContent=Object.values(state).filter(v=>v==='Got it').length+' mastered  ·  '+Object.values(state).filter(v=>v==='Retry').length+' to retry  ·  '+(saved?'Progress stored in this browser':'Session only')}
+function grade(v){state[current.id]=v;try{localStorage.qudratV1=JSON.stringify(state)}catch{saved=false}
+let old=index;if($('mode').value){filter();go(Math.min(old,Math.max(0,list.length-1)))}else go((index+1)%list.length)}
+$('mode').onchange=$('part').onchange=$('query').oninput=filter
+$('random').onclick=()=>{for(let i=list.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}go(0)}
+$('prev').onclick=()=>go(index-1);$('next').onclick=()=>go(index+1)
+function tab(lib){$('drills').hidden=lib;$('shelf').hidden=!lib;$('practice').className=lib?'':'on';$('library').className=lib?'on':'';scrollTo(0,0)}
+function page(i,n){tab(true);let max=files[i][1];n=Math.min(max,Math.max(1,Math.round(n)||1));$('set').value=i;$('page').value=n;$('page').max=max;$('total').textContent=' / '+max;$('before').disabled=n===1;$('after').disabled=n===max;$('source').src='pages/'+i+'-'+n+'.jpg';$('pdf').href='pdf/'+i+'.pdf#page='+n;$('paper').className=''}
+$('practice').onclick=()=>tab(false);$('library').onclick=()=>page($('set').value,$('page').value)
+$('original').onclick=()=>page(current.i,current.p);$('alt').onclick=()=>page(...current.alt)
+$('set').onchange=()=>page($('set').value,1);$('page').onchange=$('library').onclick
+for(let [id,d] of [['before',-1],['after',1]])$(id).onclick=()=>page($('set').value,+$('page').value+d)
+for(let id of ['frame','paper'])$(id).onclick=()=>$(id).classList.toggle('big')
+go(0)
+</script></html>
