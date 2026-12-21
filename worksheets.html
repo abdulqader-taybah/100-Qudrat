@@ -93,7 +93,7 @@ $('original').onclick=()=>page(current.i,current.p);$('alt').onclick=()=>page(..
 $('set').onchange=()=>page($('set').value,1);$('page').onchange=$('library').onclick
 for(let [id,d] of [['before',-1],['after',1]])$(id).onclick=()=>page($('set').value,+$('page').value+d)
 for(let id of ['frame','paper'])$(id).onclick=()=>$(id).classList.toggle('big')
-go(0)
+go(Math.max(0,cards.findIndex(c=>String(c.id)===location.hash.slice(1))))
 if(personal())sheetStore.refresh(value=>{state=value;draw()}).then(()=>{ready=true;if(!sheetStore.read().payload&&Object.keys(state).length)sheetStore.save(state)})
 addEventListener('storage',e=>{if(e.key===archiveKey)location.reload()})
 $('progress').onclick=async()=>{if(!sheetStore.isBlocked())return

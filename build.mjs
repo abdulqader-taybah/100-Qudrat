@@ -5,7 +5,7 @@ import sharp from 'sharp'
 const cards=JSON.parse(fs.readFileSync('data.js','utf8').split(', cards=')[1])
 const sums=fs.readFileSync('checksums','utf8').trim().split('\n')
 for(const name of ['pdf','cards','pages'])fs.mkdirSync('dist/'+name,{recursive:true})
-for(const file of ['index.html','icon.png','data.js','worksheets.html','autosave.js','app.js','bank.js','icons.js','config.js','layout.css','inter.woff2','icons-license.txt','font-license.txt'])fs.copyFileSync(file,'dist/'+file)
+for(const file of ['index.html','icon.png','data.js','worksheets.html','autosave.js','app.js','bank.js','sources.js','icons.js','config.js','layout.css','inter.woff2','icons-license.txt','font-license.txt'])fs.copyFileSync(file,'dist/'+file)
 for(const [i,sum] of sums.entries()){
  const bytes=Buffer.concat(fs.readdirSync('parts').filter(x=>x.startsWith(i+'-')).sort().map(x=>fs.readFileSync('parts/'+x)))
  if(createHash('sha256').update(bytes).digest('hex')!==sum)throw Error('Incomplete PDF '+i)
